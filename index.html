@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>从业人员健康合格证明生成器</title>
+  <style>
+    :root {
+      --bg-page: #eef1f5;
+      --card-bg: #f8f9fa;
+      --ink-main: #18191b;
+      --ink-muted: #5f6672;
+      --seal-red: #d92b2b;
+      --accent: #1f6feb;
+      --border: #dcdfe6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      background: var(--bg-page);
+      color: var(--ink-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1040px;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 控制面板 */
+    .panel {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-subtitle {
+      margin: -6px 0 0;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #2c313a;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cfd5df;
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--ink-main);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      border: 1px solid #cfd5df;
+      background: #f6f8fa;
+      color: var(--ink-main);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: #eef2f6;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: #1758c7;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    /* 证书预览区 */
+    .preview-stage {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .cert-outer {
+      width: 100%;
+      max-width: 680px;
+      aspect-ratio: 4 / 3;
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
+      display: flex;
+    }
+
+    .cert-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: var(--card-bg);
+      border: 2px solid #c7ccd4;
+      border-radius: 26px;
+      padding: 32px 36px 28px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .cert-title {
+      text-align: center;
+      margin: 4px 0 14px;
+      font-size: clamp(24px, 3.8vw, 38px);
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #111315;
+      font-family: "Songti SC", "SimSun", "STSong", serif;
+    }
+
+    .cert-body {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .info-list {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      font-size: clamp(16px, 2.5vw, 24px);
+      font-weight: 600;
+      color: #15171a;
+      line-height: 1.35;
+    }
+
+    .info-line {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .name-gender-row {
+      gap: 24px;
+    }
+
+    .label-spaced {
+      letter-spacing: 8px;
+      margin-right: -8px;
+    }
+
+    .date-sub {
+      font-size: 0.92em;
+    }
+
+    /* 头像区域 */
+    .avatar-box {
+      position: relative;
+      z-index: 2;
+      width: clamp(110px, 21vw, 178px);
+      aspect-ratio: 3 / 4;
+      flex-shrink: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #eceff4;
+      border: 1px solid #d5dbe3;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .avatar-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .avatar-placeholder {
+      text-align: center;
+      padding: 10px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    /* 椭圆形红章 */
+    .stamp {
+      position: absolute;
+      left: 38%;
+      top: 56%;
+      transform: translate(-50%, -50%) rotate(-8deg);
+      width: clamp(180px, 31vw, 265px);
+      height: clamp(118px, 20vw, 172px);
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0.78;
+    }
+
+    .stamp svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .app-shell {
+        display: block;
+        max-width: none;
+      }
+      .panel {
+        display: none !important;
+      }
+      .cert-outer {
+        max-width: none;
+        width: 100%;
+        box-shadow: none;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左侧编辑面板 -->
+    <aside class="panel">
+      <h1 class="panel-title">
+        <span>证件信息设置</span>
+        <button type="button" id="resetTodayBtn" title="将日期设为今天">今天</button>
+      </h1>
+      <p class="panel-subtitle">日期默认以制作当天为准，支持手动修改与一键换头像。</p>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label for="nameInput">姓名</label>
+          <input id="nameInput" type="text" value="祖启奎" placeholder="请输入姓名" />
+        </div>
+        <div class="field-group">
+          <label for="genderSelect">性别</label>
+          <select id="genderSelect">
+            <option value="男" selected>男</option>
+            <option value="女">女</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="idInput">证件编号</label>
+        <input id="idInput" type="text" value="522427200411030776" placeholder="请输入证件编号" />
+      </div>
+
+      <div class="field-group">
+        <label for="dateInput">检查日期（默认制作日期）</label>
+        <input id="dateInput" type="date" />
+      </div>
+
+      <div class="field-group">
+        <label for="jobInput">工种</label>
+        <input id="jobInput" type="text" value="食品" />
+      </div>
+
+      <div class="field-group">
+        <label for="hospitalInput">体检单位</label>
+        <input id="hospitalInput" type="text" value="广州市增城区新塘医院" />
+      </div>
+
+      <div class="field-group">
+        <label for="validityInput">有效期说明</label>
+        <input id="validityInput" type="text" value="(有效期一年)" />
+      </div>
+
+      <div class="field-group">
+        <label for="stampTextInput">红章主文字</label>
+        <input id="stampTextInput" type="text" value="广州市增城区新塘医院" />
+      </div>
+
+      <div class="field-group">
+        <label for="stampSubInput">红章副文字</label>
+        <input id="stampSubInput" type="text" value="业务专用章" />
+      </div>
+
+      <div class="field-group">
+        <label>头像替换</label>
+        <div class="btn-row">
+          <button type="button" class="primary" id="pickAvatarBtn">一键替换头像</button>
+          <button type="button" id="clearAvatarBtn">清空头像</button>
+        </div>
+        <input id="avatarFileInput" type="file" accept="image/*" hidden />
+        <input id="avatarUrlInput" type="text" placeholder="或粘贴图片链接（可选）" />
+      </div>
+
+      <div class="btn-row">
+        <button type="button" id="printBtn">打印 / 存为 PDF</button>
+      </div>
+
+      <div class="hint">
+        提示：直接点击右侧照片框也可快速替换头像；部署到 GitHub Pages 时，仅需将本文件命名为 <code>index.html</code> 推送到仓库根目录即可。
+      </div>
+    </aside>
+
+    <!-- 右侧证件预览 -->
+    <main class="preview-stage">
+      <section class="cert-outer" aria-label="从业人员健康合格证明预览">
+        <div class="cert-card">
+          <h2 class="cert-title">从业人员健康合格证明</h2>
+
+          <div class="cert-body">
+            <div class="info-list">
+              <div class="info-line name-gender-row">
+                <span><span class="label-spaced">姓名</span>：<span id="viewName">祖启奎</span></span>
+                <span><span class="label-spaced">性别</span>：<span id="viewGender">男</span></span>
+              </div>
+
+              <div class="info-line">
+                <span>证件编号：<span id="viewId">522427200411030776</span></span>
+              </div>
+
+              <div class="info-line">
+                <span>工种：<span id="viewJob">食品</span></span>
+              </div>
+
+              <div class="info-line">
+                <span>体检单位：<span id="viewHospital">广州市增城区新塘医院</span></span>
+              </div>
+
+              <div class="info-line">
+                <span>检查日期：<span id="viewDate">2026-12-08</span></span>
+                <span class="date-sub" id="viewValidity">(有效期一年)</span>
+              </div>
+            </div>
+
+            <div class="avatar-box" id="avatarBox" title="点击替换头像">
+              <img id="avatarImg" alt="证件照" style="display: none;" />
+              <div class="avatar-placeholder" id="avatarPlaceholder">点击“一键替换头像”<br />选择照片</div>
+            </div>
+
+            <!-- 椭圆形印章 -->
+            <div class="stamp" aria-hidden="true">
+              <svg viewBox="0 0 300 190">
+                <defs>
+                  <path
+                    id="stampArc"
+                    d="M 28,108 A 122,74 0 1,1 272,108"
+                  />
+                </defs>
+                <ellipse
+                  cx="150"
+                  cy="95"
+                  rx="138"
+                  ry="82"
+                  fill="none"
+                  stroke="var(--seal-red)"
+                  stroke-width="4"
+                />
+                <ellipse
+                  cx="150"
+                  cy="95"
+                  rx="132"
+                  ry="76"
+                  fill="none"
+                  stroke="var(--seal-red)"
+                  stroke-width="1.2"
+                />
+                <polygon
+                  points="150,74 156,89 172,89 159,98 164,113 150,104 136,113 141,98 128,89 144,89"
+                  fill="var(--seal-red)"
+                />
+                <text
+                  fill="var(--seal-red)"
+                  font-size="22"
+                  font-weight="700"
+                  letter-spacing="6"
+                >
+                  <textPath href="#stampArc" startOffset="50%" text-anchor="middle" id="stampArcText">
+                    广州市增城区新塘医院
+                  </textPath>
+                </text>
+                <text
+                  x="150"
+                  y="144"
+                  fill="var(--seal-red)"
+                  font-size="18"
+                  font-weight="700"
+                  letter-spacing="3"
+                  text-anchor="middle"
+                  id="stampSubText"
+                >
+                  业务专用章
+                </text>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const nameInput = $("nameInput");
+    const genderSelect = $("genderSelect");
+    const idInput = $("idInput");
+    const dateInput = $("dateInput");
+    const jobInput = $("jobInput");
+    const hospitalInput = $("hospitalInput");
+    const validityInput = $("validityInput");
+    const stampTextInput = $("stampTextInput");
+    const stampSubInput = $("stampSubInput");
+
+    const avatarFileInput = $("avatarFileInput");
+    const avatarUrlInput = $("avatarUrlInput");
+    const pickAvatarBtn = $("pickAvatarBtn");
+    const clearAvatarBtn = $("clearAvatarBtn");
+    const avatarBox = $("avatarBox");
+    const avatarImg = $("avatarImg");
+    const avatarPlaceholder = $("avatarPlaceholder");
+
+    function getLocalTodayYYYYMMDD() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function syncCertificate() {
+      $("viewName").textContent = nameInput.value.trim() || "—";
+      $("viewGender").textContent = genderSelect.value;
+      $("viewId").textContent = idInput.value.trim() || "—";
+      $("viewJob").textContent = jobInput.value.trim() || "—";
+      $("viewHospital").textContent = hospitalInput.value.trim() || "—";
+      $("viewDate").textContent = dateInput.value || getLocalTodayYYYYMMDD();
+      $("viewValidity").textContent = validityInput.value.trim();
+      $("stampArcText").textContent = stampTextInput.value.trim();
+      $("stampSubText").textContent = stampSubInput.value.trim();
+    }
+
+    function setAvatarSrc(src) {
+      if (!src) {
+        avatarImg.removeAttribute("src");
+        avatarImg.style.display = "none";
+        avatarPlaceholder.style.display = "block";
+        return;
+      }
+      avatarImg.src = src;
+      avatarImg.style.display = "block";
+      avatarPlaceholder.style.display = "none";
+    }
+
+    // 初始化日期为制作当天
+    dateInput.value = getLocalTodayYYYYMMDD();
+    syncCertificate();
+
+    [
+      nameInput,
+      genderSelect,
+      idInput,
+      dateInput,
+      jobInput,
+      hospitalInput,
+      validityInput,
+      stampTextInput,
+      stampSubInput,
+    ].forEach((el) => {
+      el.addEventListener("input", syncCertificate);
+      el.addEventListener("change", syncCertificate);
+    });
+
+    $("resetTodayBtn").addEventListener("click", () => {
+      dateInput.value = getLocalTodayYYYYMMDD();
+      syncCertificate();
+    });
+
+    pickAvatarBtn.addEventListener("click", () => avatarFileInput.click());
+    avatarBox.addEventListener("click", () => avatarFileInput.click());
+
+    avatarFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        avatarUrlInput.value = "";
+        setAvatarSrc(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    avatarUrlInput.addEventListener("input", () => {
+      const url = avatarUrlInput.value.trim();
+      if (url) {
+        setAvatarSrc(url);
+      } else if (!avatarFileInput.files?.length) {
+        setAvatarSrc("");
+      }
+    });
+
+    clearAvatarBtn.addEventListener("click", () => {
+      avatarFileInput.value = "";
+      avatarUrlInput.value = "";
+      setAvatarSrc("");
+    });
+
+    $("printBtn").addEventListener("click", () => window.print());
+  </script>
+</body>
+</html>
